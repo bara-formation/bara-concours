@@ -1801,6 +1801,8 @@ const Admin = {
       // V64.18 : formule posée par l'admin, et suivi personnalisé Premium
       premiumAdminAt: u.premiumAdminAt || null,
       dernierBilanAt: u.dernierBilanAt || null,
+      // V64.36 : date du remboursement (garantie 7 jours)
+      rembourseAt: u.rembourseAt || null,
       totalDuration: u.totalDuration || 0,
       lastActivityAt: typeof u.lastActivityAt === 'object' && u.lastActivityAt?.seconds
         ? u.lastActivityAt.seconds * 1000
@@ -9226,7 +9228,7 @@ X: Le cervelet est la structure cérébrale dédiée à la coordination motrice.
         <span style="background:${planColor}20; color:${planColor}; padding:0.15rem 0.5rem; border-radius:999px; font-size:0.7rem; font-weight:800">${planLabel}</span>
 
         <div style="flex:1; min-width:0; font-size:0.78rem; color:var(--admin-text-soft); line-height:1.4">
-          ${c.used ? `🔴 Utilisé le ${dateUsage}${usedByInfo}` : `🟢 Disponible • Créé le ${dateCreation}`}
+          ${c.used ? `${c.revoked ? '↩️ <strong>Remboursé</strong> le ' + new Date(c.revokedAt).toLocaleDateString('fr-FR') + ' • ' : ''}🔴 Utilisé le ${dateUsage}${usedByInfo}` : `🟢 Disponible • Créé le ${dateCreation}`}
         </div>
 
         ${!c.used ? `
@@ -10165,6 +10167,8 @@ X: Le cervelet est la structure cérébrale dédiée à la coordination motrice.
             </div>
           </div>
 
+          ${this._htmlBlocRemboursement(u, paye)}
+
           <div class="modal-actions">
             <button class="btn-action btn-secondary" onclick="Admin.closeModal()">Annuler</button>
             <button class="btn-action btn-success" onclick="Admin.confirmFormule()">✓ Appliquer</button>
@@ -10218,6 +10222,74 @@ X: Le cervelet est la structure cérébrale dédiée à la coordination motrice.
       majCache(avant);
       this.render();
       this.toast('Échec : ' + (e.message || e), 'danger');
+    }
+  },
+
+  // ==================================================================
+  // V64.36 : REMBOURSEMENT (garantie « satisfait ou remboursé » 7 jours)
+  // ==================================================================
+  /** Codes utilisés par ce compte (même rapprochement que enrichPremiumFromCodes). */
+  _codesDuCandidat(u) {
+    let codes = [];
+    try { codes = (window.ActivationCodes && window.ActivationCodes.getAllCodesLocal()) || []; } catch (e) {}
+    const mail = (u.email || '').toLowerCase();
+    return codes.filter(c => c && c.used && c.usedBy &&
+      (c.usedBy.userId ? c.usedBy.userId === u.id : (mail && (c.usedBy.email || '').toLowerCase() === mail)));
+  },
+
+  _htmlBlocRemboursement(u, paye) {
+    const PS = window.PremiumService;
+    const codes = this._codesDuCandidat(u);
+    const actifs = codes.filter(c => !c.revoked);
+    const dejaLe = u.rembourseAt || (codes.find(c => c.revoked) || {}).revokedAt || null;
+    const avert = dejaLe
+      ? `<div style="color:#b91c1c; font-weight:700; margin-bottom:0.4rem">⚠️ Déjà remboursé le ${new Date(dejaLe).toLocaleDateString('fr-FR')} : la garantie ne vaut qu'une fois par personne.</div>`
+      : '';
+    if (!paye || actifs.length === 0) {
+      return dejaLe ? `<div style="margin-top:0.9rem; padding:0.7rem 0.8rem; background:#fef2f2; border-radius:8px; font-size:0.8rem">${avert}</div>` : '';
+    }
+    const montant = actifs.reduce((t, c) => t + ((PS.PLANS[c.planId] && PS.PLANS[c.planId].price) || 0), 0);
+    const premier = Math.min(...actifs.map(c => c.usedAt || Date.now()));
+    const jours = Math.floor((Date.now() - premier) / 86400000);
+    const dansDelai = jours < 7;
+    return `
+      <div style="margin-top:0.9rem; padding:0.8rem; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:0.8rem; line-height:1.5">
+        <div style="font-weight:800; margin-bottom:0.3rem">💸 Remboursement (garantie 7 jours)</div>
+        ${avert}
+        Code activé le ${new Date(premier).toLocaleDateString('fr-FR')}, il y a ${jours} jour${jours > 1 ? 's' : ''}
+        ${dansDelai ? ' — <strong style="color:#166534">dans le délai</strong>' : ' — <strong style="color:#b91c1c">délai de 7 jours dépassé</strong>'}.<br>
+        Montant payé (selon les codes) : <strong>${this.formatPrice(montant)} FCFA</strong>, ${actifs.length} code${actifs.length > 1 ? 's' : ''}.
+        <div style="margin-top:0.5rem">
+          <button class="btn-action btn-danger" style="background:#dc2626; color:white" onclick="Admin.confirmRembourser('${u.id}')">💸 Rembourser ce compte</button>
+        </div>
+      </div>`;
+  },
+
+  async confirmRembourser(userId) {
+    const u = this._getCandidat(userId);
+    if (!u) return;
+    const PS = window.PremiumService;
+    const actifs = this._codesDuCandidat(u).filter(c => !c.revoked);
+    const montant = actifs.reduce((t, c) => t + ((PS.PLANS[c.planId] && PS.PLANS[c.planId].price) || 0), 0);
+    if (!confirm('Rembourser ' + (u.name || u.email || 'ce compte') + ' ?\n\n'
+      + '1. Renvoie d\'abord ' + this.formatPrice(montant) + ' FCFA sur le numéro qui a payé.\n'
+      + '2. Ce bouton repasse ensuite le compte en Gratuit et désactive ' + actifs.length + ' code(s).\n\n'
+      + 'Le candidat perd son accès à sa prochaine ouverture de l\'application.')) return;
+    try {
+      const r = await window.ActivationCodes.rembourserCodes(actifs.map(c => c.code));
+      if (!r.success) throw new Error(r.error || 'codes non désactivés');
+      if (!window.FirebaseAuth || typeof window.FirebaseAuth.adminRembourser !== 'function') throw new Error('firebase.js pas à jour (V64.36 requise)');
+      await window.FirebaseAuth.adminRembourser(userId, r.quand);
+      try {
+        const cache = JSON.parse(localStorage.getItem('bara_real_users_cache') || '[]');
+        cache.forEach(x => { if ((x.uid || x.id) === userId) Object.assign(x, { isPremium: false, premiumPlan: null, premiumExpiresAt: null, premiumActivatedAt: null, rembourseAt: r.quand }); });
+        localStorage.setItem('bara_real_users_cache', JSON.stringify(cache));
+      } catch (e) {}
+      this.closeModal();
+      this.toast('↩️ ' + (u.name || 'Compte') + ' remboursé : compte repassé en Gratuit', 'success');
+      this.render();
+    } catch (e) {
+      this.toast('Échec du remboursement : ' + (e.message || e), 'danger');
     }
   },
 

@@ -10342,6 +10342,28 @@ const App = {
             Continuer →
           </button>
 
+          <!-- V64.36 : garantie satisfait ou remboursé -->
+          <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:var(--radius-lg); padding:0.9rem 1rem; margin:0.9rem 0 0.2rem">
+            <div style="display:flex; gap:0.7rem; align-items:center">
+              <span style="font-size:1.6rem; flex-shrink:0">🛡️</span>
+              <div>
+                <div style="font-weight:800; color:#166534; font-size:0.95rem">Satisfait ou remboursé pendant 7 jours</div>
+                <div style="font-size:0.8rem; color:#15803d; line-height:1.45">Si Bara ne te convient pas, on te rembourse en totalité.</div>
+              </div>
+            </div>
+            <details style="margin-top:0.6rem; font-size:0.8rem; color:var(--ink-soft); line-height:1.55">
+              <summary style="cursor:pointer; font-weight:700; color:#166534">Voir les conditions</summary>
+              <ul style="margin:0.5rem 0 0; padding-left:1.1rem">
+                <li>Demande à faire dans les <strong>7 jours</strong> qui suivent l'activation de ton code.</li>
+                <li><strong>Aucune justification</strong> n'est demandée.</li>
+                <li>Remboursement <strong>intégral</strong>, sous 48 h, sur le numéro qui a payé.</li>
+                <li>Ton compte repasse alors en accès gratuit.</li>
+                <li>Garantie valable <strong>une fois par personne</strong>.</li>
+              </ul>
+              <a href="https://wa.me/22604043404?text=${encodeURIComponent('Bonjour Bara Formation, je souhaite être remboursé (garantie 7 jours).')}" target="_blank" rel="noopener" style="display:inline-block; margin-top:0.6rem; color:#166534; font-weight:700">💬 Demander un remboursement sur WhatsApp</a>
+            </details>
+          </div>
+
           <div style="text-align:center; font-size:0.78rem; color:var(--ink-mute); padding:1rem 0.5rem">
             🔒 Paiement sécurisé via Mobile Money<br>
             Paiement unique • Aucun renouvellement automatique
@@ -10361,7 +10383,7 @@ const App = {
               </div>
               <div style="display:flex; gap:0.7rem; align-items:flex-start">
                 <span style="font-size:1.1rem; flex-shrink:0">🎫</span>
-                <span>Tu reçois un <strong>code d'activation par WhatsApp</strong>, en général sous 30 minutes.</span>
+                <span>Tu reçois un <strong>code d'activation par WhatsApp</strong> en moins de 5 minutes (de 7 h à 22 h).</span>
               </div>
               <div style="display:flex; gap:0.7rem; align-items:flex-start">
                 <span style="font-size:1.1rem; flex-shrink:0">⚡</span>
@@ -10629,7 +10651,7 @@ const App = {
           <div class="payment-step-num">2</div>
           <div class="payment-step-body">
             <strong>Envoie la preuve sur WhatsApp</strong><br>
-            <span style="font-size:0.8rem; color:var(--ink-soft); line-height:1.5">Joins la capture du SMS de confirmation. Ton code d'activation te revient sur WhatsApp, en général sous 30 minutes.</span>
+            <span style="font-size:0.8rem; color:var(--ink-soft); line-height:1.5">Joins la capture du SMS de confirmation. Ton code d'activation te revient sur WhatsApp en moins de 5 minutes (de 7 h à 22 h).</span>
             <label for="numero-payeur" style="display:block; font-size:0.78rem; font-weight:600; color:var(--ink-soft); margin-top:0.7rem">Numéro qui a payé</label>
             <input id="numero-payeur" type="tel" inputmode="tel" value="${this.escapeHTML(userPhone)}" placeholder="Ex. 70 12 34 56"
               style="width:100%; margin-top:0.3rem; padding:0.6rem 0.7rem; border:1.5px solid var(--line-soft); border-radius:8px; font-size:0.95rem; box-sizing:border-box">
@@ -10642,6 +10664,7 @@ const App = {
       </button>
 
       <div style="text-align:center; font-size:0.75rem; color:var(--ink-mute); padding:0.5rem 1rem 1rem; line-height:1.6">
+        🛡️ <strong>Satisfait ou remboursé pendant 7 jours</strong><br>
         Référence de ton paiement : <strong>${ref}</strong> (déjà dans le message)<br>
         En cas de problème : appelle le <strong style="color:var(--green-bf)">+226 04 04 34 04</strong>
       </div>
@@ -14158,6 +14181,17 @@ const App = {
         // S'abonner aux changements d'auth pour restaurer la session
         if (window.FirebaseAuth.USE_FIREBASE_AUTH) {
           window.FirebaseAuth.onAuthChange((user, profile) => {
+            // V64.36 : compte remboursé depuis l'admin → on retire l'accès
+            //   gardé en mémoire sur ce téléphone (sauf achat postérieur).
+            if (user && profile && this.state.user.isLoggedIn && profile.rembourseAt && !profile.isPremium
+                && this.state.user.isPremium) {
+              const active = Date.parse(this.state.user.premiumActivatedAt || '') || 0;
+              if (active <= profile.rembourseAt) {
+                this.state.user = { ...this.state.user, isPremium: false, premiumPlan: null, premiumExpiresAt: null, premiumActivatedAt: null };
+                this.save();
+                try { this.render(); } catch(e) {}
+              }
+            }
             if (user && profile && !this.state.user.isLoggedIn) {
               // Session Firebase active mais utilisateur local pas connecté → restaurer
               console.log('[App] Restauration session Firebase pour', user.email);
