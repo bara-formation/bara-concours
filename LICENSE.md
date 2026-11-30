@@ -1,6 +1,6 @@
 # LICENCE D'UTILISATION — BARA CONCOURS
 
-**Version 1.0 — 30 juin 2026**
+**Version 1.1 — 30 novembre 2026**
 
 **Copyright © 2026 Bara Formation. Tous droits réservés.**
 
@@ -10,7 +10,7 @@
 
 - **"Œuvre"** désigne l'application Bara Concours dans son intégralité, incluant :
   - Le code source (HTML, CSS, JavaScript, Firestore rules)
-  - La base de données de questions QCM (5 115+ questions et leurs corrections)
+  - La base de données de questions QCM (plus de 10 000 questions, leurs corrections et leurs explications)
   - Les explications pédagogiques
   - La charte graphique, les logos et l'identité visuelle
   - La marque **Bara Concours** et **Bara Formation**
@@ -33,12 +33,11 @@ Les Utilisateurs finaux disposent d'un droit **personnel, non exclusif, non tran
 Ce droit inclut :
 - ✅ Consultation des questions QCM et corrections
 - ✅ Participation aux examens hebdomadaires et sessions Accompagnement Final
-- ✅ Utilisation du forum communautaire
 - ✅ Installation de la PWA sur son appareil personnel
 
-### 2.2 Consultation du code source
+### 2.2 Fichiers publiés sur GitHub
 
-Le code source est publié sur GitHub à des fins de **transparence** et de **démonstration technique**. Toute personne peut le consulter à des fins d'apprentissage individuel. **Toute autre utilisation est strictement interdite** (voir Section 3).
+La présence des fichiers de l'application sur GitHub est une nécessité technique de l'hébergement. Elle **ne confère aucun droit** de les copier, de les réutiliser ou de s'en inspirer pour un autre produit (voir Section 3).
 
 ---
 

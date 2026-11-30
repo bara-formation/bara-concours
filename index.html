@@ -11111,7 +11111,7 @@ const App = {
           <div style="font-size:0.82rem; color:#1e40af; margin-top:0.2rem">📍 Tous les dimanches à 19h30 • 50 questions en 60 min</div>
           <div style="display:flex; gap:0.4rem; margin-top:0.5rem; flex-wrap:wrap">
             <span style="background:white; border:1px solid #93c5fd; color:#1e40af; padding:0.15rem 0.55rem; border-radius:999px; font-size:0.7rem; font-weight:700">🆓 Gratuit</span>
-            <span style="background:white; border:1px solid #93c5fd; color:#1e40af; padding:0.15rem 0.55rem; border-radius:999px; font-size:0.7rem; font-weight:700">🏆 Classement</span>
+            <span style="background:white; border:1px solid #93c5fd; color:#1e40af; padding:0.15rem 0.55rem; border-radius:999px; font-size:0.7rem; font-weight:700">${(window.PremiumService && window.PremiumService.CLASSEMENT_ACTIF) ? '🏆 Classement' : '✏️ Correction'}</span>
           </div>
         </div>
         <div style="font-size:1.6rem; color:#2563eb; align-self:center">›</div>
@@ -11266,7 +11266,7 @@ const App = {
             const lignes = [
               ['Participation et score immédiat', 'gratuit'],
               ['Correction détaillée', PS.DROITS.correctionHebdo],
-              ['Classement national', PS.DROITS.classement],
+              ...(PS.CLASSEMENT_ACTIF ? [['Classement national', PS.DROITS.classement]] : []),
               ['Analyse par matière', PS.DROITS.statsAvancees],
               ['Historique de tes examens', PS.DROITS.statsAvancees]
             ];
@@ -11690,7 +11690,7 @@ const App = {
               return `
                 <div style="background:linear-gradient(135deg, #fef3c7, white); border:2px solid var(--gold-bf); border-radius:14px; padding:1rem 1.1rem; margin-bottom:1rem; text-align:center">
                   <div style="font-size:1.6rem">⏱️</div>
-                  <div style="font-family:'Instrument Serif',serif; color:#854d0e; font-size:1.1rem; margin-top:0.2rem">Classement & correction à 20h30</div>
+                  <div style="font-family:'Instrument Serif',serif; color:#854d0e; font-size:1.1rem; margin-top:0.2rem">${(window.PremiumService && window.PremiumService.CLASSEMENT_ACTIF) ? 'Classement & correction' : 'Correction'} à 20h30</div>
                   <div style="font-size:0.82rem; color:#92400e; margin-top:0.3rem; line-height:1.5">
                     Disponibles dans <strong>${minLeft} min</strong> — quand tous les candidats auront terminé.<br>
                     <em>Cette mesure garantit l'équité.</em>
@@ -11701,9 +11701,9 @@ const App = {
             // Examen clôturé → boutons disponibles
             return `
               <div style="display:flex; flex-direction:column; gap:0.6rem; margin-bottom:1rem">
-                <button onclick="App.navigate('weekly-exam-ranking')" style="background:linear-gradient(135deg, #d97706, #b45309); color:white; border:none; padding:0.95rem; border-radius:12px; font-weight:800; cursor:pointer; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:0.4rem; box-shadow:0 4px 12px rgba(217,119,6,0.2)">
+                ${PS.CLASSEMENT_ACTIF ? `<button onclick="App.navigate('weekly-exam-ranking')" style="background:linear-gradient(135deg, #d97706, #b45309); color:white; border:none; padding:0.95rem; border-radius:12px; font-weight:800; cursor:pointer; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:0.4rem; box-shadow:0 4px 12px rgba(217,119,6,0.2)">
                   ${aClassement ? '🏆 Voir le classement national' : '🔒 Classement national (formule ' + PS.tierPour('classement').nom + ')'}
-                </button>
+                </button>` : ''}
                 <button onclick="App.navigate('weekly-exam-correction')" style="background:white; color:var(--green-bf-dark); border:2px solid var(--green-bf); padding:0.9rem; border-radius:12px; font-weight:800; cursor:pointer; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:0.4rem">
                   ${aCorrection ? '✏️ Correction détaillée' : '🔒 Correction (formule ' + PS.tierPour('correctionHebdo').nom + ')'}
                 </button>
@@ -11879,6 +11879,45 @@ const App = {
     // Date affichée
     const examDate = examId.replace('exam_', '');
     const dateLabel = new Date(examDate).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    // V64.38 : pas de classement public tant qu'il y a moins de
+    //   SEUIL_CLASSEMENT participants (un « 1er sur 1 » dessert l'application).
+    //   Le candidat voit son propre résultat ; le classement s'affichera de
+    //   lui-même dès que le seuil sera atteint.
+    //   V64.39 : aucune phrase ne mentionne ce seuil (elle trahirait la faible
+    //   participation) ; la page affiche simplement le résultat du candidat.
+    const SEUIL_CLASSEMENT = 10;
+    if (!window.PremiumService.CLASSEMENT_ACTIF || Math.max(total, ranking.length) < SEUIL_CLASSEMENT) {
+      const ur = userResult || null;
+      const pct = ur && ur.total ? Math.round(ur.score / ur.total * 100) : null;
+      return `
+        <div class="page" style="padding-bottom:5rem">
+          <header class="header">
+            <div class="header-bar">
+              <button class="header-back" onclick="App.navigate('weekly-exam-result')">←</button>
+              <div class="header-title-row">📊 Ton résultat</div>
+              <div class="header-spacer"></div>
+            </div>
+          </header>
+          <div style="padding:1.5rem 1.2rem; text-align:center">
+            <div style="font-family:'Instrument Serif',serif; color:var(--green-bf-dark); font-size:1.25rem">${dateLabel}</div>
+            ${ur ? `
+              <div style="background:white; border:1.5px solid var(--line-soft); border-radius:14px; padding:1.1rem; margin:1.1rem auto 0; max-width:340px">
+                <div style="font-size:0.75rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-mute)">Ton résultat</div>
+                <div style="font-family:'Instrument Serif',serif; font-size:2.2rem; color:var(--green-bf-dark); margin-top:0.2rem">${ur.score} / ${ur.total}</div>
+                ${pct !== null ? `<div style="font-weight:700; color:${pct >= 50 ? '#166534' : '#b45309'}">${pct} %</div>` : ''}
+              </div>` : ''}
+            <p style="color:var(--ink-soft); font-size:0.92rem; line-height:1.6; max-width:350px; margin:1.1rem auto 0">
+              Revois la correction pour comprendre chaque erreur, et retrouve-nous dimanche prochain à 19h30 pour un nouvel examen.
+            </p>
+            <div style="display:flex; flex-direction:column; gap:0.6rem; max-width:340px; margin:1.3rem auto 0">
+              <button onclick="App.navigate('weekly-exam-correction')" style="background:white; color:var(--green-bf-dark); border:2px solid var(--green-bf); padding:0.85rem; border-radius:10px; font-weight:800; cursor:pointer">✏️ Voir la correction</button>
+              <button onclick="App.shareApp()" style="background:#25D366; color:white; border:none; padding:0.85rem; border-radius:10px; font-weight:700; cursor:pointer">💬 Partager Bara Concours</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
 
     // État vide
     if (ranking.length === 0) {
@@ -14487,7 +14526,8 @@ const App = {
     if (screen === 'weekly-exam-active') {
       return {
         message: '⚠️ Tu es en plein examen hebdomadaire !\n\n'
-               + 'Le classement national est en jeu.\n\nVeux-tu vraiment quitter ?'
+               + ((window.PremiumService && window.PremiumService.CLASSEMENT_ACTIF) ? 'Le classement national est en jeu.\n\n' : '')
+               + 'Veux-tu vraiment quitter ?'
       };
     }
 
