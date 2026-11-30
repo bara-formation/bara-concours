@@ -734,6 +734,23 @@ const FirebaseAuth = {
   },
 
   /**
+   * V64.36 : remboursement — le compte repasse en gratuit. `rembourseAt`
+   *   indique à l'application, au prochain démarrage du candidat, qu'elle
+   *   doit retirer l'accès gardé en mémoire sur son téléphone.
+   */
+  async adminRembourser(uid, quand) {
+    if (!this.isFirebaseReady || !this.db) throw new Error('Firebase non initialisé');
+    if (!uid) throw new Error('Identifiant utilisateur manquant');
+    const t = quand || Date.now();
+    const ref = this._fbFns.doc(this.db, 'users', uid);
+    await this._fbFns.updateDoc(ref, {
+      isPremium: false, premiumPlan: null, premiumExpiresAt: null, premiumActivatedAt: null,
+      premiumAdminAt: t, rembourseAt: t
+    });
+    return true;
+  },
+
+  /**
    * V64.18 : suivi personnalisé Premium — l'admin note qu'il a envoyé le
    *   bilan du mois à ce candidat. Sert à la liste « Suivi » de l'admin, pour
    *   qu'aucun abonné Premium ne soit oublié.

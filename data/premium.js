@@ -633,6 +633,7 @@ const PremiumService = {
     let premiere = null;
 
     for (const c of tries) {
+      if (c.revoked) continue;   // V64.36 : code remboursé, il ne donne plus accès
       const plan = this.PLANS[c.planId];
       const utiliseLe = c.usedAt || 0;
       if (!plan || !utiliseLe) continue;
@@ -1290,6 +1291,32 @@ const ActivationCodes = {
   // ====================================================================
   // SUPPRESSION (admin)
   // ====================================================================
+
+  /**
+   * V64.36 : remboursement (garantie « satisfait ou remboursé »).
+   *   Les codes ne sont pas supprimés : ils sont marqués `revoked`, ce qui
+   *   les retire du calcul de l'abonnement (rejouerCodes) tout en gardant la
+   *   trace du remboursement (la garantie ne vaut qu'une fois par personne).
+   * @param {string[]} codeIds
+   */
+  async rembourserCodes(codeIds) {
+    if (!this.isCurrentUserAdmin()) return { success: false, error: 'Non autorisé' };
+    if (!this.isFirestoreReady()) return { success: false, error: 'Firestore non disponible' };
+    const fb = window.FirebaseAuth;
+    const quand = Date.now();
+    try {
+      for (const id of (codeIds || [])) {
+        const ref = fb._fbFns.doc(fb.db, this.FIRESTORE_COLLECTION, id);
+        await fb._fbFns.updateDoc(ref, { revoked: true, revokedAt: quand });
+      }
+      const all = this.getAllCodesLocal().map(c => (codeIds || []).includes(c.code) ? Object.assign({}, c, { revoked: true, revokedAt: quand }) : c);
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(all));
+      return { success: true, count: (codeIds || []).length, quand };
+    } catch (e) {
+      console.error('[V64.36] Remboursement des codes :', e);
+      return { success: false, error: e.message };
+    }
+  },
 
   async deleteCode(code) {
     if (!this.isCurrentUserAdmin()) return { success: false, error: 'Non autorisé' };
