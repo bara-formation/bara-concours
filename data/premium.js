@@ -421,6 +421,11 @@ const PremiumService = {
     suiviPerso:      'premium'     // bilan mensuel personnalisé
   },
 
+  // V64.39 : classement national masqué tant que la participation est faible
+  //   (décision du 30 novembre 2026). Passer à true pour le remettre partout :
+  //   liste des formules, page de l'examen, bouton après l'examen.
+  CLASSEMENT_ACTIF: false,
+
   // Libellés présentés aux candidats, dans l'ordre d'affichage.
   LIBELLES_DROITS: {
     modeExamen:      'Mode examen chronométré, dans les conditions du concours',
@@ -455,6 +460,7 @@ const PremiumService = {
       const min = this.rang(this.DROITS[d]);
       if (min > r) return;
       if (delta && min <= r - 1) return;
+      if (d === 'classement' && !this.CLASSEMENT_ACTIF) return;   // V64.39
       lignes.push(this.LIBELLES_DROITS[d]);
     });
     return { base: delta ? this.TIERS[inferieur].nom : null, lignes };
