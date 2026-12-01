@@ -14230,6 +14230,24 @@ const App = {
                 try { this.render(); } catch(e) {}
               }
             }
+            // V64.40 : formule donnée depuis l'admin (bouton « ⭐ Formule ») à un
+            //   candidat DÉJÀ connecté sur son téléphone. Avant, le profil n'était
+            //   relu qu'à la connexion : le candidat restait en Gratuit jusqu'à
+            //   ce qu'il se déconnecte et se reconnecte. On garde désormais le
+            //   meilleur des deux statuts (téléphone / profil) à chaque ouverture.
+            if (user && profile && this.state.user.isLoggedIn && profile.isPremium && window.PremiumService) {
+              const PS = window.PremiumService;
+              const local = { isPremium: !!this.state.user.isPremium, premiumPlan: this.state.user.premiumPlan || null,
+                premiumExpiresAt: this.state.user.premiumExpiresAt || null, premiumActivatedAt: this.state.user.premiumActivatedAt || null };
+              const duProfil = { isPremium: true, premiumPlan: profile.premiumPlan || null,
+                premiumExpiresAt: profile.premiumExpiresAt || null, premiumActivatedAt: profile.premiumActivatedAt || null };
+              if (PS.fusionnerStatut(local, duProfil) === duProfil
+                  && (local.isPremium !== true || local.premiumPlan !== duProfil.premiumPlan || local.premiumExpiresAt !== duProfil.premiumExpiresAt)) {
+                this.state.user = { ...this.state.user, ...duProfil };
+                this.save();
+                try { this.render(); } catch(e) {}
+              }
+            }
             if (user && profile && !this.state.user.isLoggedIn) {
               // Session Firebase active mais utilisateur local pas connecté → restaurer
               console.log('[App] Restauration session Firebase pour', user.email);
