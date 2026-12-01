@@ -14221,7 +14221,11 @@ const App = {
           window.FirebaseAuth.onAuthChange((user, profile) => {
             // V64.36 : compte remboursé depuis l'admin → on retire l'accès
             //   gardé en mémoire sur ce téléphone (sauf achat postérieur).
-            if (user && profile && this.state.user.isLoggedIn && profile.rembourseAt && !profile.isPremium
+            // V64.41 : uniquement si la session Firebase est bien celle du compte
+            //   affiché (l'admin, ouvert dans le même navigateur, peut changer
+            //   la session Firebase sans changer le compte de l'application).
+            const memeCompte = !!(user && this.state.user.uid && user.uid === this.state.user.uid);
+            if (memeCompte && profile && this.state.user.isLoggedIn && profile.rembourseAt && !profile.isPremium
                 && this.state.user.isPremium) {
               const active = Date.parse(this.state.user.premiumActivatedAt || '') || 0;
               if (active <= profile.rembourseAt) {
@@ -14235,7 +14239,7 @@ const App = {
             //   relu qu'à la connexion : le candidat restait en Gratuit jusqu'à
             //   ce qu'il se déconnecte et se reconnecte. On garde désormais le
             //   meilleur des deux statuts (téléphone / profil) à chaque ouverture.
-            if (user && profile && this.state.user.isLoggedIn && profile.isPremium && window.PremiumService) {
+            if (memeCompte && profile && this.state.user.isLoggedIn && profile.isPremium && window.PremiumService) {
               const PS = window.PremiumService;
               const local = { isPremium: !!this.state.user.isPremium, premiumPlan: this.state.user.premiumPlan || null,
                 premiumExpiresAt: this.state.user.premiumExpiresAt || null, premiumActivatedAt: this.state.user.premiumActivatedAt || null };
