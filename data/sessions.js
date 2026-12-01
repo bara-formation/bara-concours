@@ -26,7 +26,7 @@
   const DEMO_SESSIONS = [
     {
       id: 'session_2026_06_02_1780399699124',
-      date: '2025-08-01',
+      date: '2025-08-09',
       titre: 'Session N°6 de août 2025',
       numero: 6,
       description: 'Accompagnement Final 2025 :  réponses + explications bien détaillées',
@@ -245,7 +245,7 @@
     },
     {
       id: 'session_2026_06_02_1780399615618',
-      date: '2025-08-01',
+      date: '2025-08-07',
       titre: 'Session N°5 de août 2025',
       numero: 5,
       description: 'Accompagnement Final 2025 :  réponses + explications bien détaillées',
@@ -611,7 +611,7 @@
     },
     {
       id: 'session_2026_06_02_1780398208771',
-      date: '2025-08-01',
+      date: '2025-08-05',
       titre: 'Session N°4 de août 2025',
       numero: 4,
       description: 'Accompagnement Final 2025 :  réponses + explications bien détaillées',
@@ -984,7 +984,7 @@
     },
     {
       id: 'session_2026_06_02_1780398176361',
-      date: '2025-08-01',
+      date: '2025-08-03',
       titre: 'Session N°3 de août 2025',
       numero: 3,
       description: 'Accompagnement Final 2025 :  réponses + explications bien détaillées',
@@ -1385,7 +1385,7 @@
     },
     {
       id: 'session_2025_08_01',
-      date: '2025-08-01',
+      date: '2025-08-02',
       titre: 'Session N°2 de août 2025',
       numero: 2,
       description: 'Accompagnement Final 2025 :  réponses + explications bien détaillées',
@@ -2131,8 +2131,8 @@
     },
     {
       id: 'session_2026_06_02_1780401103814',
-      date: '2025-07-20',
-      titre: 'Session N°3 de Juillet  2025',
+      date: '2025-07-24',
+      titre: 'Session N°3 de juillet 2025',
       numero: 9,
       description: 'Accompagnement Final 2025 :  réponses + explications bien détaillées',
       questions: [
@@ -2511,8 +2511,8 @@
     },
     {
       id: "session_2026_06_02_1780400917486",
-      date: "2025-07-20",
-      titre: "Session N°2 de Juillet  2025",
+      date: "2025-07-22",
+      titre: "Session N°2 de juillet 2025",
       numero: 8,
       description: "Accompagnement Final 2025 :  réponses + explications bien détaillées",
       questions: [
@@ -2886,7 +2886,7 @@
     {
       id: 'session_2026_06_02_1780398909542',
       date: '2025-07-20',
-      titre: 'Session N°1 de Juillet  2025',
+      titre: 'Session N°1 de juillet 2025',
       numero: 7,
       description: 'Accompagnement Final 2025 :  réponses + explications bien détaillées',
       questions: [
