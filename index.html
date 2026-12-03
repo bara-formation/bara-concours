@@ -7132,7 +7132,8 @@ const App = {
       practiceValue = totalMinutes;
       practiceUnit = 'min';
     } else {
-      practiceValue = Math.round(totalSeconds / 360) / 10;  // 1 décimale
+      // V64.43 : virgule décimale à la française (19,1 h et non 19.1 h)
+      practiceValue = String(Math.round(totalSeconds / 360) / 10).replace('.', ',');
       practiceUnit = 'h';
     }
 
@@ -7149,7 +7150,7 @@ const App = {
           <div class="stats-quick">
             <div class="stat-card">
               <div class="stat-num">${totalQCM}</div>
-              <div class="stat-label">QCM réalisés</div>
+              <div class="stat-label">${totalQCM > 1 ? 'Sujets faits' : 'Sujet fait'}</div>
             </div>
             <div class="stat-card">
               <div class="stat-num">${avgScore}<small style="font-size:0.7em; margin-left:0.15em">%</small></div>
@@ -7173,7 +7174,7 @@ const App = {
             <div class="signup-prompt-card" onclick="App.navigate(window.FirebaseAuth && window.FirebaseAuth.USE_FIREBASE_AUTH ? 'auth-welcome' : 'auth-phone')">
               <div class="signup-prompt-icon">💾</div>
               <div class="signup-prompt-title">Sauvegarde tes <span>progrès</span></div>
-              <div class="signup-prompt-desc">Tu as déjà fait ${totalQCM} QCM ! Crée ton compte pour ne jamais les perdre.</div>
+              <div class="signup-prompt-desc">Tu as déjà fait ${totalQCM} sujets ! Crée ton compte pour ne jamais les perdre.</div>
               <button class="signup-prompt-cta">Créer mon compte →</button>
             </div>
           ` : ''}
@@ -8469,10 +8470,10 @@ const App = {
 
           ${o.step === 3 ? `
             <div class="auth-title">Notifications quotidiennes</div>
-            <div class="auth-subtitle">Reçois un rappel chaque matin à 8h pour faire ton QCM du jour. La régularité, c'est la clé !</div>
+            <div class="auth-subtitle">Reçois un rappel chaque matin à 8h pour faire ton sujet du jour. La régularité, c'est la clé !</div>
 
             <div class="auth-info" style="margin-bottom:1.2rem">
-              ⏰ <strong>QCM quotidien à 8h00</strong><br>
+              ⏰ <strong>Sujet du jour à 8h00</strong><br>
               Tu pourras désactiver ou changer l'heure dans tes paramètres.
             </div>
 
@@ -9801,7 +9802,7 @@ const App = {
           ${questions.map((q, i) => this.renderCorrectionItem(q, i, answers[i], letters)).join('')}
 
           <div style="margin-top:1.5rem; display:flex; flex-direction:column; gap:0.6rem">
-            <button class="btn-primary" onclick="App.startQCM('${this.state.currentMode}')" style="width:100%">🔄 Refaire un nouveau QCM</button>
+            <button class="btn-primary" onclick="App.startQCM('${this.state.currentMode}')" style="width:100%">🔄 Nouveau sujet</button>
             <button class="btn-secondary" onclick="App.navigate('concours-detail')" style="width:100%">← Retour aux matières</button>
           </div>
 
@@ -9911,13 +9912,13 @@ const App = {
             <div class="empty-state">
               <div class="empty-icon">📈</div>
               <div class="empty-title">Aucune statistique pour le moment</div>
-              <div class="empty-sub">Réalise ton premier QCM pour voir tes performances ici.</div>
+              <div class="empty-sub">Fais ton premier sujet pour voir tes performances ici.</div>
             </div>
           ` : `
             <div class="big-stat">
               <div class="big-stat-icon">📝</div>
               <div class="big-stat-text">
-                <div class="big-stat-label">QCM réalisés</div>
+                <div class="big-stat-label">${total > 1 ? 'Sujets faits' : 'Sujet fait'}</div>
                 <div class="big-stat-value">${total}</div>
               </div>
             </div>
@@ -9932,7 +9933,7 @@ const App = {
               <div class="big-stat-icon" style="background:linear-gradient(135deg,#dc2626,#991b1b)">⏱</div>
               <div class="big-stat-text">
                 <div class="big-stat-label">Temps de pratique</div>
-                <div class="big-stat-value">${Math.round(totalTime / 60)}<small> min</small></div>
+                <div class="big-stat-value">${totalTime < 3600 ? Math.round(totalTime / 60) + '<small> min</small>' : String(Math.round(totalTime / 360) / 10).replace('.', ',') + '<small> h</small>'}</div>
               </div>
             </div>
 
@@ -10041,7 +10042,7 @@ const App = {
           <div class="section-title" style="${isLoggedIn ? 'margin-top:1.2rem' : ''}">Notifications</div>
           <div class="toggle-row">
             <div class="toggle-text">
-              <div class="toggle-label">QCM quotidien à 8h</div>
+              <div class="toggle-label">Sujet du jour à 8h</div>
               <div class="toggle-desc">${notifsStatus.label}</div>
             </div>
             <div class="toggle-switch ${u.notificationsEnabled && Notifications.isEnabled() ? 'on' : ''}" onclick="App.toggleNotifications()"></div>
@@ -10768,7 +10769,7 @@ const App = {
           </div>
 
           <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:0.7rem 0.9rem; margin-bottom:1rem; font-size:0.82rem; color:#166534; line-height:1.5">
-            ✅ Tes QCM déjà faits et tes statistiques sont conservés.
+            ✅ Tes sujets déjà faits et tes statistiques sont conservés.
           </div>
 
           <button class="bio-prompt-accept" onclick="App.creerCompteDepuisActivation('google')">

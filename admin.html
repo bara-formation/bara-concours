@@ -1351,7 +1351,7 @@ const Admin = {
         </div>
         <div class="stat-card" style="--accent-color:#ffe4e6; --accent-text:#9f1239">
           <div class="stat-icon">📝</div>
-          <div class="stat-label">QCM réalisés</div>
+          <div class="stat-label">Sujets faits</div>
           <div class="stat-value">${totalQCM}</div>
         </div>
         <div class="stat-card" style="--accent-color:#e0f7fb; --accent-text:#0e7490">
@@ -1752,7 +1752,7 @@ const Admin = {
                 <th>Étudiant</th>
                 <th>Concours visé</th>
                 <th>Statut</th>
-                <th>QCM</th>
+                <th>Activité</th>
                 <th title="Nombre d'installations distinctes depuis lesquelles le compte a été ouvert">📱</th>
                 <th>Dernière activité</th>
                 <th>Inscrit</th>
@@ -2022,7 +2022,7 @@ const Admin = {
       // Jamais aucun QCM enregistré
       return u.totalQCM > 0
         ? '<span style="color:var(--ink-mute)">-</span>'
-        : '<span style="color:#dc2626; font-weight:600" title="Inscrit mais aucun QCM commencé">✗ Jamais</span>';
+        : '<span style="color:#dc2626; font-weight:600" title="Inscrit mais aucun sujet commencé">✗ Jamais</span>';
     }
     const jours = Math.floor((Date.now() - u.lastActivityAt) / 86400000);
     let couleur, libelle;
@@ -2105,11 +2105,11 @@ const Admin = {
         <td>
           <!-- V63.65 : Activité réelle — nombre de QCM, taux de réussite, dernière visite -->
           <div style="font-weight:700; font-size:0.95rem; color:${u.totalQCM > 0 ? 'var(--ink)' : '#d4d4d4'}">
-            ${u.totalQCM || 0}
+            ${u.totalQCM || 0} <span style="font-size:0.7rem; font-weight:600; color:var(--ink-mute)">sujet${(u.totalQCM || 0) > 1 ? 's' : ''}</span>
           </div>
           ${u.totalQuestions > 0 ? `
             <div style="font-size:0.68rem; color:var(--ink-mute); margin-top:0.1rem">
-              ${Math.round((u.totalCorrect / u.totalQuestions) * 100)}% · ${u.totalQuestions}q
+              ${Math.round((u.totalCorrect / u.totalQuestions) * 100)}% · ${u.totalQuestions} QCM
             </div>
           ` : ''}
         </td>
@@ -9742,11 +9742,11 @@ X: Le cervelet est la structure cérébrale dédiée à la coordination motrice.
     const enTete = `
       <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-bottom:1rem">
         <div style="flex:1; min-width:110px; background:#f8fafc; border:1px solid #e5e7eb; border-radius:10px; padding:0.6rem">
-          <div style="font-size:0.68rem; color:var(--ink-mute); font-weight:600">QCM terminés</div>
+          <div style="font-size:0.68rem; color:var(--ink-mute); font-weight:600">Sujets terminés</div>
           <div style="font-size:1.35rem; font-weight:800">${u.totalQCM || 0}</div>
         </div>
         <div style="flex:1; min-width:110px; background:#f8fafc; border:1px solid #e5e7eb; border-radius:10px; padding:0.6rem">
-          <div style="font-size:0.68rem; color:var(--ink-mute); font-weight:600">Questions</div>
+          <div style="font-size:0.68rem; color:var(--ink-mute); font-weight:600">QCM traités</div>
           <div style="font-size:1.35rem; font-weight:800">${u.totalQuestions || 0}</div>
         </div>
         <div style="flex:1; min-width:110px; background:#f8fafc; border:1px solid #e5e7eb; border-radius:10px; padding:0.6rem">
@@ -9760,8 +9760,8 @@ X: Le cervelet est la structure cérébrale dédiée à la coordination motrice.
       ? `<div style="background:#fef3c7; border-left:4px solid #d97706; padding:0.8rem; border-radius:8px; font-size:0.85rem; line-height:1.5">
            Aucun détail par matière pour ce candidat.
            ${(u.totalQCM || 0) > 0
-             ? "Ses QCM ont été faits avant la mise à jour : le détail remontera à sa prochaine ouverture de l'application."
-             : "Il n'a encore terminé aucun QCM."}
+             ? "Ses sujets ont été faits avant la mise à jour : le détail remontera à sa prochaine ouverture de l'application."
+             : "Il n'a encore terminé aucun sujet."}
          </div>`
       : `<table style="width:100%; border-collapse:collapse; font-size:0.82rem">
            <thead>
@@ -9835,8 +9835,8 @@ X: Le cervelet est la structure cérébrale dédiée à la coordination motrice.
     out.push('Bonjour ' + prenom + ',');
     out.push('Voici où tu en es dans ta préparation :');
     out.push('');
-    out.push('✅ ' + (u.totalQCM || 0) + ' QCM terminés');
-    out.push('📝 ' + (u.totalQuestions || 0) + ' questions traitées');
+    out.push('✅ ' + (u.totalQCM || 0) + ' sujet' + ((u.totalQCM || 0) > 1 ? 's' : '') + ' terminé' + ((u.totalQCM || 0) > 1 ? 's' : ''));
+    out.push('📝 ' + (u.totalQuestions || 0) + ' QCM traités');
     out.push('🎯 ' + tauxGlobal + '% de bonnes réponses');
 
     if (lignes.length > 0) {
