@@ -92,8 +92,8 @@ const Notifications = {
     if (this.permission !== 'granted' || !this.swRegistration) return;
 
     const messages = [
-      { title: '📚 C\'est l\'heure du QCM du jour !', body: 'Bonjour ! Quelques minutes de révision ce matin pour réussir ton concours 💪' },
-      { title: '🎯 Bara Concours t\'attend', body: 'Ouvre l\'app et fais ton QCM quotidien — la régularité, c\'est la clé du succès !' },
+      { title: '📚 C\'est l\'heure du sujet du jour !', body: 'Bonjour ! Quelques minutes de révision ce matin pour réussir ton concours 💪' },
+      { title: '🎯 Bara Concours t\'attend', body: 'Ouvre l\'app et fais ton sujet du jour — la régularité, c\'est la clé du succès !' },
       { title: '🇧🇫 Bonjour, futur cadre !', body: 'Une matière, 10 questions, 5 minutes. Prêt(e) pour ton entraînement matinal ?' },
       { title: '⭐ Ton concours se prépare maintenant', body: 'Chaque jour qui passe te rapproche de la réussite. Allons-y !' }
     ];
@@ -137,7 +137,7 @@ const Notifications = {
     if (this.permission !== 'granted' || !this.swRegistration) return;
     try {
       await this.swRegistration.showNotification('🎉 Notifications activées !', {
-        body: 'Tu recevras un rappel chaque matin à 8h pour ton QCM quotidien',
+        body: 'Tu recevras un rappel chaque matin à 8h pour ton sujet du jour',
         icon: 'icons/icon-192.png',
         badge: 'icons/icon-96.png',
         tag: 'welcome'
