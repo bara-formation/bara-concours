@@ -5292,8 +5292,9 @@ const App = {
       const result = await window.SessionsFirestore.getAllPublishedSessions();
       this.state._sessionsLoading = false;
       if (result.success) {
-        // Re-render si on est sur la page Accompagnement Final
-        if (this.state.currentScreen === 'annales') {
+        // Re-render si on est sur la page Accompagnement Final, ou sur
+        //   l'accueil dont la carte affiche le total des sessions (V64.44)
+        if (['annales', 'home'].includes(this.state.currentScreen)) {
           this.render();
         }
       } else {
@@ -14201,6 +14202,22 @@ const App = {
           return;
         }
         console.log('[App] Firebase prêt');
+
+        // V64.44 : les sessions 2026 de l'Accompagnement Final n'étaient lues
+        //   qu'à l'ouverture de sa page. Un nouveau visiteur voyait donc sur
+        //   l'accueil « 9 sessions · 451 questions » (2025 seulement). On les
+        //   lit dès l'ouverture quand le téléphone n'en a aucune copie, ou une
+        //   copie de plus de 12 h : au plus deux lectures par jour et par
+        //   appareil, pour ménager le quota gratuit de Firebase.
+        try {
+          const SF = window.SessionsFirestore;
+          const copie = SF && SF._loadPersistedCache ? SF._loadPersistedCache() : null;
+          let age = Infinity;
+          try { age = Date.now() - ((JSON.parse(localStorage.getItem(SF.LOCAL_STORAGE_KEY) || '{}').savedAt) || 0); } catch(e) {}
+          if (SF && (!copie || copie.length === 0 || age > 12 * 3600 * 1000)) {
+            this.loadSessionsFirestore();
+          }
+        } catch(e) { console.warn('[V64.44] Préchargement des sessions :', e); }
 
         // V63.34 : Charger les textes Firestore dès l'init + listener temps réel
         if (window.TextsFirestore) {
