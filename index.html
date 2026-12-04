@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0F5132">
+<!-- V64.45 : l'application n'a pas de thème sombre ; on demande aux navigateurs
+     de ne pas l'assombrir de force (Chrome le respecte, Samsung Internet pas toujours) -->
+<meta name="color-scheme" content="only light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bara Concours">
@@ -3957,6 +3960,64 @@ const App = {
       this.state.matiereStats = {};
     }
   },
+  // V64.45 : statistiques affichées = le plus complet entre ce téléphone et le
+  //   profil en ligne. L'historique n'existait QUE dans la mémoire du téléphone
+  //   (syncHistory est vide) : un candidat qui changeait de navigateur, vidait
+  //   ses données ou réinstallait retombait à 0. Le profil Firebase, déjà lu à
+  //   chaque ouverture, contient pourtant ses compteurs (totalQCM, totalQuestions,
+  //   totalCorrect, totalDuration, matiereStats) : aucune lecture en plus.
+  statsAffichees() {
+    const h = this.state.history || [];
+    const loc = {
+      n: h.length,
+      pct: h.length ? Math.round(h.reduce((t, x) => t + (x.score / x.total * 100), 0) / h.length) : 0,
+      sec: h.reduce((t, x) => t + (x.duration || 0), 0)
+    };
+    const mats = {};
+    Object.entries(this.state.matiereStats || {}).forEach(([mid, st]) => {
+      if (st && st.attempts > 0 && st.totalQuestions > 0) {
+        mats[mid] = { pct: Math.round(st.totalScore / st.totalQuestions * 100), attempts: st.attempts };
+      }
+    });
+    let cloud = null;
+    try {
+      const fa = window.FirebaseAuth, p = fa && fa.userProfile, u = fa && fa.user;
+      if (p && u && this.state.user.isLoggedIn && u.uid === this.state.user.uid) {
+        const ses = this._statsSession || { n: 0, q: 0, c: 0, d: 0, mat: {} };
+        cloud = { n: (p.totalQCM || 0) + ses.n, q: (p.totalQuestions || 0) + ses.q,
+                  c: (p.totalCorrect || 0) + ses.c, d: (p.totalDuration || 0) + ses.d };
+        const cm = {};
+        Object.entries(p.matiereStats || {}).forEach(([mid, x]) => { cm[mid] = { n: x.n || 0, q: x.q || 0, c: x.c || 0 }; });
+        Object.entries(ses.mat).forEach(([mid, x]) => {
+          cm[mid] = cm[mid] || { n: 0, q: 0, c: 0 };
+          cm[mid].n += x.n; cm[mid].q += x.q; cm[mid].c += x.c;
+        });
+        Object.entries(cm).forEach(([mid, x]) => {
+          if (x.n > ((mats[mid] && mats[mid].attempts) || 0) && x.q > 0) {
+            mats[mid] = { pct: Math.round(x.c / x.q * 100), attempts: x.n };
+          }
+        });
+      }
+    } catch (e) {}
+    const enLigne = !!(cloud && cloud.n > loc.n);
+    return {
+      sujets: enLigne ? cloud.n : loc.n,
+      moyenne: enLigne ? (cloud.q ? Math.round(cloud.c / cloud.q * 100) : 0) : loc.pct,
+      secondes: Math.max(loc.sec, cloud ? cloud.d : 0),
+      matieres: mats
+    };
+  },
+
+  // V64.45 : ce qui a été envoyé au profil en ligne depuis sa dernière lecture
+  _noterStatsSession(matId, total, score, duree) {
+    const s = this._statsSession = this._statsSession || { n: 0, q: 0, c: 0, d: 0, mat: {} };
+    s.n += 1; s.q += Number(total) || 0; s.c += Number(score) || 0; s.d += Number(duree) || 0;
+    if (matId) {
+      const m = s.mat[matId] = s.mat[matId] || { n: 0, q: 0, c: 0 };
+      m.n += 1; m.q += Number(total) || 0; m.c += Number(score) || 0;
+    }
+  },
+
   save() {
     try {
       localStorage.setItem('bara_concours_state', JSON.stringify({
@@ -6660,6 +6721,7 @@ const App = {
     //   n'étaient jamais remontées au tableau de bord admin).
     try {
       if (window.FirebaseAuth && window.FirebaseAuth.isFirebaseReady && window.FirebaseAuth.isLoggedIn()) {
+        this._noterStatsSession(ACCOMPAGNEMENT_MATIERE_ID, activeQs.length, score, elapsedSeconds);
         window.FirebaseAuth.saveQCMResult({
           // V64.04 : l'Accompagnement Final etait le seul parcours a ne pas
           //   transmettre sa matiere : il alimentait les compteurs globaux
@@ -7119,14 +7181,13 @@ const App = {
   },
 
   renderHome() {
-    const totalQCM = this.state.history.length;
-    const avgScore = totalQCM > 0
-      ? Math.round(this.state.history.reduce((s, h) => s + (h.score / h.total * 100), 0) / totalQCM)
-      : 0;
+    const ST = this.statsAffichees();   // V64.45
+    const totalQCM = ST.sujets;
+    const avgScore = ST.moyenne;
     // V63.6 : Affichage intelligent du temps de pratique
     //  - <1h : afficher en minutes (ex : "45 min")
     //  - ≥1h : afficher en heures avec espace (ex : "2.3 h")
-    const totalSeconds = this.state.history.reduce((s, h) => s + (h.duration || 0), 0);
+    const totalSeconds = ST.secondes;
     const totalMinutes = Math.round(totalSeconds / 60);
     let practiceValue, practiceUnit;
     if (totalSeconds < 3600) {
@@ -9568,6 +9629,7 @@ const App = {
     // Synchro Firebase (async, ne doit pas bloquer la navigation)
     try {
       if (window.FirebaseAuth && window.FirebaseAuth.isFirebaseReady && window.FirebaseAuth.isLoggedIn()) {
+        this._noterStatsSession(this.state.currentMatiere, this.state.qcm.questions.length, this.state.qcm.score, duration);
         window.FirebaseAuth.saveQCMResult({
           date: Date.now(),
           concoursId: this.state.currentConcours ? this.state.currentConcours.id : null,
@@ -9884,18 +9946,17 @@ const App = {
 
   // === STATS ===
   renderStats() {
-    const total = this.state.history.length;
-    const avgScore = total > 0
-      ? Math.round(this.state.history.reduce((s, h) => s + (h.score / h.total * 100), 0) / total)
-      : 0;
-    const totalTime = this.state.history.reduce((s, h) => s + (h.duration || 0), 0);
+    const ST = this.statsAffichees();   // V64.45 : téléphone + profil en ligne
+    const total = ST.sujets;
+    const avgScore = ST.moyenne;
+    const totalTime = ST.secondes;
 
     // Performance par matière
-    const matPerf = Object.entries(this.state.matiereStats)
+    const matPerf = Object.entries(ST.matieres)
       .map(([mid, stats]) => ({
         mid,
         m: MATIERES_CATALOG[mid],
-        pct: Math.round(stats.totalScore / stats.totalQuestions * 100),
+        pct: stats.pct,
         attempts: stats.attempts
       }))
       .filter(x => x.m && x.attempts > 0)
@@ -14243,6 +14304,16 @@ const App = {
             //   affiché (l'admin, ouvert dans le même navigateur, peut changer
             //   la session Firebase sans changer le compte de l'application).
             const memeCompte = !!(user && this.state.user.uid && user.uid === this.state.user.uid);
+            // V64.45 : nouveau profil lu → les compteurs de session repartent de
+            //   zéro, et l'accueil / les stats se mettent à jour si le profil
+            //   en ligne en sait plus que ce téléphone.
+            if (memeCompte && profile) {
+              this._statsSession = null;
+              if ((profile.totalQCM || 0) > (this.state.history || []).length
+                  && ['home', 'stats'].includes(this.state.currentScreen)) {
+                setTimeout(() => { try { this.render(); } catch(e) {} }, 0);
+              }
+            }
             if (memeCompte && profile && this.state.user.isLoggedIn && profile.rembourseAt && !profile.isPremium
                 && this.state.user.isPremium) {
               const active = Date.parse(this.state.user.premiumActivatedAt || '') || 0;
